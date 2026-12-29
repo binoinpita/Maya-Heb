@@ -1,3 +1,6 @@
+import { cache } from "react";
+import { cookies } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import { isAuthConfigured, isDemoMode, isProductionRuntime, parentEmails } from "@/lib/env";
 import { getAuth } from "@/lib/auth/server";
 
@@ -8,7 +11,7 @@ export type AppUser = {
   demo: boolean;
 };
 
-export async function getCurrentUser(): Promise<AppUser | null> {
+export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
   if (!isAuthConfigured()) {
     if (isProductionRuntime()) {
       return null;
@@ -25,6 +28,9 @@ export async function getCurrentUser(): Promise<AppUser | null> {
   }
 
   try {
+    // Session cookies are request-time data. Reading them first keeps Neon Auth
+    // fetch() out of Cache Components prerender, where hanging fetches reject.
+    await cookies();
     const { data: session } = await getAuth().getSession();
     if (!session?.user) {
       return null;
@@ -35,10 +41,11 @@ export async function getCurrentUser(): Promise<AppUser | null> {
       name: session.user.name ?? "מאיה",
       demo: false,
     };
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     return null;
   }
-}
+});
 
 export async function requireUser(): Promise<AppUser> {
   const user = await getCurrentUser();
