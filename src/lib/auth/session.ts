@@ -30,7 +30,13 @@ export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
   try {
     // Session cookies are request-time data. Reading them first keeps Neon Auth
     // fetch() out of Cache Components prerender, where hanging fetches reject.
-    await cookies();
+    const cookieStore = await cookies();
+    const hasSessionCookie = cookieStore
+      .getAll()
+      .some((cookie) => cookie.name.includes("neon-auth") && cookie.name.includes("session_token"));
+    if (!hasSessionCookie) {
+      return null;
+    }
     const { data: session } = await getAuth().getSession();
     if (!session?.user) {
       return null;
