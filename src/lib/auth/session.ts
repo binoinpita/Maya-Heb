@@ -24,17 +24,20 @@ export async function getCurrentUser(): Promise<AppUser | null> {
     return null;
   }
 
-  const { data: session } = await getAuth().getSession();
-  if (!session?.user) {
+  try {
+    const { data: session } = await getAuth().getSession();
+    if (!session?.user) {
+      return null;
+    }
+    return {
+      id: session.user.id,
+      email: session.user.email ?? "",
+      name: session.user.name ?? "מאיה",
+      demo: false,
+    };
+  } catch {
     return null;
   }
-
-  return {
-    id: session.user.id,
-    email: session.user.email ?? "",
-    name: session.user.name ?? "מאיה",
-    demo: false,
-  };
 }
 
 export async function requireUser(): Promise<AppUser> {
